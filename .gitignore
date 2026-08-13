@@ -1,0 +1,17 @@
+# ビルド成果物（配布は GitHub Releases の添付ファイルで行う）
+dist/
+tools/bin/
+
+# Visual Studio / MSBuild
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# ローカル環境固有の設定（個人のパスが含まれるため公開しない）
+.claude/
+
+# Windows
+Thumbs.db
+desktop.ini

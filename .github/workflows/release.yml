@@ -1,0 +1,46 @@
+name: Build & Release
+
+# v1.0.0 のようなタグを push すると、自動でビルドして Release に EXE を添付します。
+# 手動実行（Actions タブの Run workflow）ではビルド確認のみ行います。
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: ソースを取得
+        uses: actions/checkout@v4
+
+      - name: ビルド（Windows 標準の csc.exe を使用）
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: ビルド結果を確認
+        shell: pwsh
+        run: |
+          $exe = 'dist/KeyAutoTyper.exe'
+          if (-not (Test-Path $exe)) { throw "EXE が生成されていません: $exe" }
+          Get-Item $exe | Select-Object Name, Length, LastWriteTime | Format-List
+
+      - name: ビルド成果物を保存（タグ以外の実行用）
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeyAutoTyper
+          path: dist/KeyAutoTyper.exe
+
+      - name: Release を作成して EXE を添付
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" "dist/KeyAutoTyper.exe" `
+            --title "キー自動入力ツール ${{ github.ref_name }}" `
+            --notes-file ".github/release-notes.md"

@@ -1,0 +1,32 @@
+<!--
+  Visual Studio / dotnet CLI でビルドしたい場合に使うプロジェクトファイル。
+  （.NET SDK が入っていない環境では build.ps1 を使ってください。そちらは追加インストール不要です）
+
+      dotnet build KeyAutoTyper.csproj -c Release
+
+  出力: bin\Release\net48\KeyAutoTyper.exe
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>KeyAutoTyper</RootNamespace>
+    <AssemblyName>KeyAutoTyper</AssemblyName>
+    <ApplicationManifest>src\app.manifest</ApplicationManifest>
+    <Platforms>AnyCPU</Platforms>
+    <LangVersion>latest</LangVersion>
+    <!-- tools\SelfTest は別ビルドなので既定の取り込みは無効にする -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Product>キー自動入力ツール</Product>
+    <AssemblyTitle>キー自動入力ツール</AssemblyTitle>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" />
+  </ItemGroup>
+
+</Project>
