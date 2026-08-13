@@ -550,6 +550,30 @@ footer { border-top: 1px solid var(--color-border); padding: var(--sp-3) var(--s
   .btn, .case-card, .feature-card { transition: none !important; }
   .btn:hover, .case-card:hover, .feature-card:hover { transform: none !important; }
 }
+
+/* ============================================================
+   レイアウト調整
+   ============================================================ */
+/* 特徴は 5 項目のため、3 列だと最終行に空きが出る。
+   最終行を中央に寄せてバランスを取る */
+.features-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.features-grid > li {
+  flex: 0 1 calc((100% - var(--sp-3) * 2) / 3);
+}
+
+@media (min-width: 901px) {
+  /* 画面イメージが大きすぎて左右の高さ差が目立つため、右カラムの幅を固定する */
+  .hero-inner { grid-template-columns: 1fr 440px; }
+  .hero-visual { justify-self: end; width: 440px; }
+}
+
+@media (max-width: 900px) {
+  .features-grid > li { flex-basis: 100%; }
+}
 </style>
 </head>
 <body>
