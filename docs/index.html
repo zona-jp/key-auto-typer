@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>導入事例 | キー自動入力ツール</title>
+<meta name="description" content="キー自動入力ツールの活用シーンと導入事例。指定したキーを、指定したWindowsウィンドウへ一定間隔で自動送信。インストール不要・約45KBの単体EXE。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230017C1'/%3E%3Crect x='7' y='12' width='18' height='9' rx='2' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   デザイントークン（デジタル庁デザインシステム準拠のトーン）
+   ============================================================ */
+:root {
+  --color-primary: #0017C1;
+  --color-primary-hover: #000F8F;
+  --color-primary-active: #000C73;
+  --color-text: #1A1A1C;
+  --color-muted: #46464B;
+  --color-border: #D8D8DB;
+  --color-band: #F2F2F7;
+  --color-bg: #FFFFFF;
+
+  --radius: 8px;
+
+  --sp-1: 8px;
+  --sp-2: 16px;
+  --sp-3: 24px;
+  --sp-4: 40px;
+  --sp-5: 64px;
+
+  --fs-h1: 40px;
+  --fs-h2: 28px;
+  --fs-h3: 18px;
+  --fs-body: 16px;
+  --fs-sm: 14px;
+  --fs-xs: 12px;
+
+  --shadow-card: 0 6px 20px rgba(0, 23, 193, 0.10);
+  --container: 1200px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+html, body { width: 100%; overflow-x: hidden; }
+
+body {
+  font-family: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, -apple-system, sans-serif;
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--color-primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+ul, ol { list-style: none; }
+img, svg { display: block; max-width: 100%; }
+
+/* アクセシビリティ: フォーカス状態の可視化 */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 200;
+  background: var(--color-primary);
+  color: #fff;
+  padding: 12px 24px;
+  border-radius: 0 0 var(--radius) 0;
+  font-weight: 700;
+}
+.skip-link:focus {
+  left: 0;
+  text-decoration: none;
+}
+
+.container { max-width: var(--container); margin: 0 auto; padding: 0 var(--sp-4); }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ============================================================
+   ボタン
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: var(--fs-body);
+  border-radius: var(--radius);
+  padding: 12px 24px;
+  cursor: pointer;
+  line-height: 1.5;
+  white-space: nowrap;
+  transition: background-color .18s, color .18s, border-color .18s, box-shadow .18s, transform .18s;
+}
+.btn-primary {
+  background: var(--color-primary);
+  color: #fff;
+  border: 1px solid var(--color-primary);
+}
+.btn-primary:hover, .btn-primary:focus-visible {
+  background: var(--color-primary-hover);
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(0, 23, 193, .28);
+  transform: translateY(-1px);
+}
+.btn-primary:active { background: var(--color-primary-active); box-shadow: none; transform: translateY(0); }
+
+.btn-secondary {
+  background: #fff;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+}
+.btn-secondary:hover, .btn-secondary:focus-visible {
+  background: #F2F2FA;
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+.btn-secondary:active { background: #E7E7F5; transform: translateY(0); }
+
+.btn-nav { padding: 8px 20px; font-size: var(--fs-sm); }
+.btn-lg { padding: 14px 32px; font-size: 17px; }
+
+/* ============================================================
+   ヘッダー
+   ============================================================ */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  width: 100%;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+.header-inner {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: var(--sp-2) var(--sp-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text);
+  letter-spacing: .02em;
+}
+.logo:hover { text-decoration: none; }
+.logo-mark { width: 28px; height: 28px; flex-shrink: 0; }
+.header-nav ul { display: flex; align-items: center; gap: var(--sp-4); }
+.nav-link {
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--color-text);
+  transition: color .16s;
+}
+.nav-link:hover, .nav-link:focus-visible { color: var(--color-primary); text-decoration: underline; }
+
+/* ============================================================
+   ヒーロー
+   ============================================================ */
+.hero { padding: var(--sp-5) var(--sp-4); border-bottom: 1px solid var(--color-border); }
+.hero-inner {
+  max-width: var(--container);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.05fr .95fr;
+  gap: var(--sp-5);
+  align-items: center;
+}
+.eyebrow {
+  display: inline-block;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: 4px;
+  padding: 2px 10px;
+  margin-bottom: var(--sp-2);
+}
+.hero-copy h1 {
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: .01em;
+  margin-bottom: var(--sp-3);
+}
+.hero-copy .subcopy {
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  color: var(--color-muted);
+  max-width: 520px;
+  margin-bottom: var(--sp-4);
+}
+.hero-ctas { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.hero-note {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--color-muted);
+}
+.hero-visual {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+  padding: var(--sp-3);
+}
+.hero-visual-title {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--color-muted);
+  margin-bottom: var(--sp-2);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--color-border);
+}
+.hero-visual img { width: 100%; height: auto; border-radius: 4px; }
+
+/* ============================================================
+   セクション共通
+   ============================================================ */
+section { padding: var(--sp-5) var(--sp-4); }
+.section-band {
+  background: var(--color-band);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+.section-inner { max-width: var(--container); margin: 0 auto; }
+.section-title { font-size: var(--fs-h2); font-weight: 700; color: var(--color-text); margin-bottom: var(--sp-2); }
+.section-lede {
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  color: var(--color-muted);
+  max-width: 720px;
+  margin-bottom: var(--sp-4);
+}
+.section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+.section-header .section-title { margin-bottom: 0; }
+
+/* ============================================================
+   実績数値バンド
+   ============================================================ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-3);
+}
+.stat {
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--sp-3);
+}
+.stat-value { font-size: 32px; font-weight: 700; line-height: 1.3; color: var(--color-primary); }
+.stat-value .unit { font-size: 16px; font-weight: 700; margin-left: 2px; }
+.stat-label { font-size: var(--fs-sm); color: var(--color-muted); margin-top: 2px; }
+
+/* ============================================================
+   導入事例カード
+   ============================================================ */
+.notice {
+  display: flex;
+  gap: var(--sp-1);
+  align-items: flex-start;
+  background: var(--color-band);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--color-muted);
+  max-width: 720px;
+  margin-bottom: var(--sp-4);
+}
+.notice svg { flex-shrink: 0; margin-top: 3px; }
+
+.case-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-3);
+}
+.case-card {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--sp-3);
+  transition: border-color .18s, box-shadow .18s, transform .18s;
+}
+.case-card:hover, .case-card:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card);
+  transform: translateY(-3px);
+}
+.case-accent {
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-band);
+  margin-bottom: var(--sp-2);
+}
+.case-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--sp-1); }
+.tag {
+  display: inline-block;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: 4px;
+  padding: 1px 8px;
+  line-height: 1.6;
+}
+.tag-muted { color: var(--color-muted); border-color: var(--color-border); }
+.case-card h3 { font-size: var(--fs-h3); font-weight: 700; margin-bottom: var(--sp-1); line-height: 1.5; }
+.case-body { font-size: var(--fs-sm); color: var(--color-muted); margin-bottom: var(--sp-2); }
+
+.case-rows { margin-top: auto; border-top: 1px solid var(--color-border); padding-top: var(--sp-2); }
+.case-row { display: grid; grid-template-columns: 72px 1fr; gap: var(--sp-1); font-size: var(--fs-sm); }
+.case-row + .case-row { margin-top: 6px; }
+.case-row dt { font-weight: 700; color: var(--color-muted); }
+.case-row dd { color: var(--color-text); }
+.case-row code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  background: var(--color-band);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.case-result {
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--color-border);
+}
+.case-result-value { font-size: 22px; font-weight: 700; color: var(--color-primary); line-height: 1.4; }
+.case-result-label { font-size: var(--fs-xs); color: var(--color-muted); }
+
+/* ============================================================
+   特長カード
+   ============================================================ */
+.features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+.feature-card {
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--sp-3);
+  transition: border-color .18s, box-shadow .18s, transform .18s;
+}
+.feature-card:hover, .feature-card:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card);
+  transform: translateY(-3px);
+}
+.feature-icon { margin-bottom: var(--sp-2); }
+.feature-card h3 { font-size: var(--fs-h3); font-weight: 700; margin-bottom: var(--sp-1); }
+.feature-card p { font-size: var(--fs-body); line-height: 1.7; color: var(--color-muted); }
+
+/* ============================================================
+   使い方ステップ
+   ============================================================ */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+.step {
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--sp-3);
+}
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  margin-bottom: var(--sp-2);
+}
+.step h3 { font-size: var(--fs-h3); font-weight: 700; margin-bottom: var(--sp-1); }
+.step p { font-size: var(--fs-sm); color: var(--color-muted); }
+.step img {
+  width: 100%;
+  height: auto;
+  margin-top: var(--sp-2);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+/* ウィンドウ選択画面のイメージ（実際のウィンドウ名は載せない） */
+.picker-mock {
+  margin-top: var(--sp-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+  padding: var(--sp-2);
+}
+.picker-mock-title {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--color-muted);
+  padding-bottom: var(--sp-1);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--sp-1);
+}
+.picker-mock-list { font-size: 13px; }
+.picker-mock-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 7px 8px;
+  border-radius: 4px;
+}
+.picker-mock-list li.is-selected { background: var(--color-primary); color: #fff; }
+.picker-mock-list li.is-selected .picker-mock-exe { color: rgba(255, 255, 255, .85); }
+.picker-mock-name { display: flex; align-items: center; gap: 6px; }
+.picker-mock-exe {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.picker-mock-badge {
+  font-size: 10.5px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 0 5px;
+  opacity: .75;
+}
+.picker-mock-foot {
+  margin-top: var(--sp-1);
+  padding-top: var(--sp-1);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--fs-xs);
+  color: var(--color-muted);
+}
+
+/* ============================================================
+   仕様テーブル
+   ============================================================ */
+.spec-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; }
+.spec-table th, .spec-table td { text-align: left; padding: 14px var(--sp-2); font-size: var(--fs-sm); border-top: 1px solid var(--color-border); }
+.spec-table tr:first-child th, .spec-table tr:first-child td { border-top: none; }
+.spec-table th { width: 220px; font-weight: 700; color: var(--color-muted); background: var(--color-band); }
+.table-scroll { overflow-x: auto; }
+
+/* ============================================================
+   CTA バンド / フッター
+   ============================================================ */
+.cta-band { background: var(--color-band); border-top: 1px solid var(--color-border); }
+.cta-band-inner {
+  max-width: var(--container);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+.cta-band h2 { font-size: 24px; font-weight: 700; }
+.cta-band p { font-size: var(--fs-sm); color: var(--color-muted); margin-top: 4px; }
+
+footer { border-top: 1px solid var(--color-border); padding: var(--sp-3) var(--sp-4); }
+.footer-inner {
+  max-width: var(--container);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--color-muted);
+}
+.footer-links { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+.footer-links a { color: var(--color-muted); transition: color .16s; }
+.footer-links a:hover, .footer-links a:focus-visible { color: var(--color-primary); }
+
+/* ============================================================
+   レスポンシブ
+   ============================================================ */
+/* グリッド項目は既定で min-width:auto のため、中身より小さくできず横はみ出しの原因になる */
+.hero-inner > *,
+.stats-grid > *,
+.case-grid > *,
+.features-grid > *,
+.steps > *,
+.cta-band-inner > * { min-width: 0; }
+
+@media (max-width: 900px) {
+  :root { --fs-h1: 30px; --fs-h2: 24px; }
+  .hero-inner { grid-template-columns: 1fr; gap: var(--sp-4); }
+  .features-grid, .case-grid, .steps { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .section-header { flex-direction: column; align-items: flex-start; }
+  .header-nav { display: none; }
+  .container, .header-inner, .hero, section, footer { padding-left: var(--sp-3); padding-right: var(--sp-3); }
+  .spec-table th { width: 130px; }
+}
+
+@media (max-width: 480px) {
+  /* 狭い画面では長いボタン文言を折り返す */
+  .btn { white-space: normal; }
+  .hero-ctas .btn, .cta-band .btn { width: 100%; }
+  .stats-grid { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   スクロール表示アニメーション（控えめ）
+   ============================================================ */
+.reveal-pending {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity .4s ease-out, transform .4s ease-out;
+}
+.reveal-pending.reveal-in { opacity: 1; transform: translateY(0); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal-pending { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .btn, .case-card, .feature-card { transition: none !important; }
+  .btn:hover, .case-card:hover, .feature-card:hover { transform: none !important; }
+}
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">本文へスキップ</a>
+
+<header>
+  <div class="header-inner">
+    <a class="logo" href="#main">
+      <svg class="logo-mark" viewBox="0 0 32 32" role="img" aria-hidden="true" focusable="false">
+        <rect width="32" height="32" rx="6" fill="#0017C1"/>
+        <rect x="6.5" y="11.5" width="19" height="10" rx="2" fill="none" stroke="#fff" stroke-width="1.8"/>
+        <rect x="9" y="14" width="2.5" height="2.5" fill="#fff"/>
+        <rect x="13" y="14" width="2.5" height="2.5" fill="#fff"/>
+        <rect x="17" y="14" width="2.5" height="2.5" fill="#fff"/>
+        <rect x="21" y="14" width="2" height="2.5" fill="#fff"/>
+        <rect x="11" y="17.5" width="10" height="2" fill="#fff"/>
+      </svg>
+      キー自動入力ツール
+    </a>
+
+    <nav class="header-nav" aria-label="メインナビゲーション">
+      <ul>
+        <li><a class="nav-link" href="#cases">導入事例</a></li>
+        <li><a class="nav-link" href="#features">特長</a></li>
+        <li><a class="nav-link" href="#steps">使い方</a></li>
+        <li><a class="nav-link" href="#spec">動作環境</a></li>
+      </ul>
+    </nav>
+
+    <a class="btn btn-primary btn-nav"
+       href="https://github.com/zona-jp/key-auto-typer/releases/latest/download/KeyAutoTyper.exe">
+      ダウンロード
+    </a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ヒーロー -->
+  <div class="hero">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <span class="eyebrow">CASE STUDIES</span>
+        <h1>繰り返しのキー操作を、<br>そのまま任せる。</h1>
+        <p class="subcopy">
+          指定したキーを、指定した Windows ウィンドウへ一定間隔で自動送信するツールです。
+          インストール不要・約 45KB の実行ファイル 1 個。ネット接続も、アカウント登録も要りません。
+        </p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary btn-lg"
+             href="https://github.com/zona-jp/key-auto-typer/releases/latest/download/KeyAutoTyper.exe">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M12 3v12"></path><path d="m7 12 5 5 5-5"></path><path d="M4 21h16"></path>
+            </svg>
+            無料でダウンロード
+          </a>
+          <a class="btn btn-secondary btn-lg" href="https://github.com/zona-jp/key-auto-typer">
+            GitHub でソースを見る
+          </a>
+        </div>
+        <p class="hero-note">
+          Windows 10 / 11 対応・MIT ライセンス。<br>
+          初回起動時に「WindowsによってPCが保護されました」と表示された場合は、「詳細情報」→「実行」で起動できます。
+        </p>
+      </div>
+
+      <div class="hero-visual">
+        <p class="hero-visual-title">メイン画面</p>
+        <img src="screen-main.png" width="466" height="461"
+             alt="キー自動入力ツールのメイン画面。入力キー、入力先ウィンドウ、入力間隔、実行方法、開始ボタンが並んでいる。">
+      </div>
+    </div>
+  </div>
+
+  <!-- 数値 -->
+  <section class="section-band" aria-label="ツールの主な数値">
+    <div class="section-inner">
+      <ul class="stats-grid">
+        <li class="stat">
+          <p class="stat-value">45<span class="unit">KB</span></p>
+          <p class="stat-label">実行ファイルサイズ</p>
+        </li>
+        <li class="stat">
+          <p class="stat-value">0<span class="unit">円</span></p>
+          <p class="stat-label">MIT ライセンスで無料</p>
+        </li>
+        <li class="stat">
+          <p class="stat-value">0<span class="unit">個</span></p>
+          <p class="stat-label">インストール・設定ファイル</p>
+        </li>
+        <li class="stat">
+          <p class="stat-value">0.6<span class="unit">秒</span></p>
+          <p class="stat-label">F8 を押してから停止するまで（実測）</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 導入事例 -->
+  <section id="cases">
+    <div class="section-inner">
+      <h2 class="section-title">導入事例</h2>
+      <p class="section-lede">
+        単純な繰り返し操作を人の手から切り離すための、代表的な活用シーンをご紹介します。
+      </p>
+
+      <p class="notice">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="9"></circle><path d="M12 8h.01"></path><path d="M11 12h1v4h1"></path>
+        </svg>
+        <span>ここに掲載しているのは<strong>ツールの活用イメージ（サンプル）</strong>であり、特定の企業・団体の実際の導入事例ではありません。実際の事例に差し替える場合は <code>docs/index.html</code> のカード部分を編集してください。</span>
+      </p>
+
+      <ul class="case-grid">
+
+        <li class="case-card">
+          <div class="case-accent" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0017C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <rect x="3" y="4" width="18" height="14" rx="2"></rect><path d="M8 21h8"></path><path d="M12 18v3"></path>
+            </svg>
+          </div>
+          <div class="case-tags">
+            <span class="tag">製造・品質管理</span>
+            <span class="tag tag-muted">サンプル</span>
+          </div>
+          <h3>検査端末の画面スリープを防ぐ</h3>
+          <p class="case-body">
+            長時間の測定中に端末がスリープしてしまい、その都度ログインし直していた作業を自動化。
+          </p>
+          <dl class="case-rows">
+            <div class="case-row"><dt>入力キー</dt><dd><code>Shift</code></dd></div>
+            <div class="case-row"><dt>間隔</dt><dd>60.0 秒ごと</dd></div>
+            <div class="case-row"><dt>実行方法</dt><dd>停止するまで続ける</dd></div>
+          </dl>
+          <div class="case-result">
+            <p class="case-result-value">再ログイン 0 回</p>
+            <p class="case-result-label">測定中の中断をなくす</p>
+          </div>
+        </li>
+
+        <li class="case-card">
+          <div class="case-accent" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0017C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M4 4h16v16H4z"></path><path d="M4 9h16"></path><path d="M9 9v11"></path>
+            </svg>
+          </div>
+          <div class="case-tags">
+            <span class="tag">バックオフィス</span>
+            <span class="tag tag-muted">サンプル</span>
+          </div>
+          <h3>基幹システムの一括登録</h3>
+          <p class="case-body">
+            1 件ずつ <code>Enter</code> を押して確定する必要がある画面で、決まった回数だけ確定操作を繰り返す。
+          </p>
+          <dl class="case-rows">
+            <div class="case-row"><dt>入力キー</dt><dd><code>ENTER</code></dd></div>
+            <div class="case-row"><dt>間隔</dt><dd>1.5 秒ごと</dd></div>
+            <div class="case-row"><dt>実行方法</dt><dd>200 回で自動停止</dd></div>
+          </dl>
+          <div class="case-result">
+            <p class="case-result-value">200 件を無人で</p>
+            <p class="case-result-label">回数指定でやりすぎを防止</p>
+          </div>
+        </li>
+
+        <li class="case-card">
+          <div class="case-accent" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0017C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M12 3v18"></path><path d="M5 8h14"></path><circle cx="12" cy="16" r="4"></circle>
+            </svg>
+          </div>
+          <div class="case-tags">
+            <span class="tag">検証・QA</span>
+            <span class="tag tag-muted">サンプル</span>
+          </div>
+          <h3>長時間の耐久テスト</h3>
+          <p class="case-body">
+            同じ操作を一定間隔で繰り返し続け、アプリが落ちないかを確認する検証作業に。
+          </p>
+          <dl class="case-rows">
+            <div class="case-row"><dt>入力キー</dt><dd><code>Ctrl + S</code></dd></div>
+            <div class="case-row"><dt>間隔</dt><dd>3.0 秒ごと</dd></div>
+            <div class="case-row"><dt>実行方法</dt><dd>停止するまで続ける</dd></div>
+          </dl>
+          <div class="case-result">
+            <p class="case-result-value">組み合わせキー対応</p>
+            <p class="case-result-label">Ctrl / Shift / Alt との同時押しも登録可能</p>
+          </div>
+        </li>
+
+      </ul>
+    </div>
+  </section>
+
+  <!-- 特長 -->
+  <section id="features" class="section-band">
+    <div class="section-inner">
+      <h2 class="section-title">選ばれる理由</h2>
+      <p class="section-lede">
+        「入れて、すぐ使えて、確実に止まる」ことを最優先に設計しています。
+      </p>
+
+      <ul class="features-grid">
+        <li class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0017C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M13 2 4 14h7l-1 8 9-12h-7z"></path>
+            </svg>
+          </div>
+          <h3>インストール不要</h3>
+          <p>EXE 1 個をコピーするだけ。レジストリも設定ファイルも作らないので、USB メモリからそのまま実行できます。</p>
+        </li>
+
+        <li class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0017C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <rect x="3" y="11" width="18" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+            </svg>
+          </div>
+          <h3>F8 でいつでも止まる</h3>
+          <p>Windows 全体で F8 を監視しているため、対象アプリを操作中でも即座に停止できます。入力キーとして F8 を登録することはできません。</p>
+        </li>
+
+        <li class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0017C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path>
+            </svg>
+          </div>
+          <h3>誤送信させない</h3>
+          <p>送信直前に対象ウィンドウを前面に出し、前面化できなかったときはキーを送りません。関係ないウィンドウへ入力が漏れるのを防ぎます。</p>
+        </li>
+
+        <li class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0017C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <rect x="2" y="5" width="20" height="12" rx="2"></rect><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h8"></path>
+            </svg>
+          </div>
+          <h3>本物のキー入力として送信</h3>
+          <p>Windows 標準の SendInput API を使い、「押す→離す」を実際の打鍵として送ります。単なる文字列の流し込みではありません。</p>
+        </li>
+
+        <li class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0017C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <rect x="3" y="4" width="18" height="14" rx="2"></rect><path d="M3 9h18"></path><path d="M7 13h5"></path>
+            </svg>
+          </div>
+          <h3>ウィンドウを取り違えない</h3>
+          <p>タイトルだけでなくウィンドウハンドル・プロセス ID・実行ファイル名で対象を保持。同名ウィンドウが並んでも選び分けられます。</p>
+        </li>
+
+        <li class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0017C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M16 18l6-6-6-6"></path><path d="M8 6l-6 6 6 6"></path>
+            </svg>
+          </div>
+          <h3>ソースコードを全公開</h3>
+          <p>MIT ライセンスで全ソースを公開。配布している EXE は GitHub Actions 上でソースからビルドしたものをそのまま添付しています。</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 使い方 -->
+  <section id="steps">
+    <div class="section-inner">
+      <h2 class="section-title">使い方は 3 ステップ</h2>
+      <p class="section-lede">
+        起動してから実行までの操作は、キーの登録・入力先の選択・開始だけです。
+      </p>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <h3>キーを登録する</h3>
+          <p>「入力キー」欄をクリックし、送信したいキーを実際に押します。<code>Ctrl + S</code> のような組み合わせもそのまま登録できます。</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <h3>入力先を選ぶ</h3>
+          <p>開いているウィンドウの一覧から対象を選択します。ウィンドウタイトルと実行ファイル名が表示されます。</p>
+
+          <div class="picker-mock" role="img"
+               aria-label="ウィンドウ選択画面のイメージ。ウィンドウタイトルと実行ファイル名が並ぶ一覧から、入力先を1つ選ぶ。">
+            <p class="picker-mock-title">ウィンドウを選択してください</p>
+            <ul class="picker-mock-list">
+              <li><span class="picker-mock-name">見積書.xlsx</span><span class="picker-mock-exe">EXCEL.EXE</span></li>
+              <li class="is-selected"><span class="picker-mock-name">作業メモ.txt</span><span class="picker-mock-exe">Notepad.exe</span></li>
+              <li><span class="picker-mock-name">社内ポータル</span><span class="picker-mock-exe">chrome.exe</span></li>
+              <li><span class="picker-mock-name">検査ツール<span class="picker-mock-badge">最小化中</span></span><span class="picker-mock-exe">app.exe</span></li>
+            </ul>
+            <p class="picker-mock-foot">※ 画面イメージです</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <h3>開始する</h3>
+          <p>間隔と回数を決めて「開始」。実行中は小さなステータス画面に切り替わり、入力回数を確認できます。</p>
+          <img src="screen-running.png" width="326" height="279"
+               alt="実行中のステータス画面。キー・対象・間隔・入力回数と、大きな停止ボタンが表示されている。">
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 動作環境 -->
+  <section id="spec" class="section-band">
+    <div class="section-inner">
+      <h2 class="section-title">動作環境と品質</h2>
+      <p class="section-lede">
+        リリース前に、自動テスト 30 項目と GUI の通し操作を Windows 11 上で実施しています。
+      </p>
+
+      <div class="table-scroll">
+        <table class="spec-table">
+          <caption class="visually-hidden">キー自動入力ツールの動作環境と品質に関する仕様</caption>
+          <tbody>
+            <tr><th scope="row">対応 OS</th><td>Windows 10 / Windows 11（64bit・32bit）</td></tr>
+            <tr><th scope="row">必要なランタイム</th><td>.NET Framework 4.x（Windows 10 / 11 に標準搭載）</td></tr>
+            <tr><th scope="row">インストール</th><td>不要（EXE 1 個をコピーするだけ）</td></tr>
+            <tr><th scope="row">ネット接続</th><td>不要（通信は一切行いません）</td></tr>
+            <tr><th scope="row">ファイル生成</th><td>なし（設定ファイル・レジストリを書き込みません）</td></tr>
+            <tr><th scope="row">ライセンス</th><td>MIT License</td></tr>
+            <tr><th scope="row">動作確認</th><td>自動テスト 30 項目 + GUI 通し操作（別プロセスへの送信・回数指定での自動停止・F8 停止を含む）</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="section-lede" style="margin-top: var(--sp-3); margin-bottom: 0;">
+        ご注意: 一部のアプリやゲーム、管理者権限で動作しているアプリへは、キー入力を送れない場合があります。
+        対象アプリが管理者権限の場合は、本ツールも「管理者として実行」してください。
+      </p>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-band">
+    <div class="cta-band-inner">
+      <div>
+        <h2>まずはダウンロードして試す</h2>
+        <p>約 45KB・インストール不要。合わなければファイルを削除するだけで元に戻せます。</p>
+      </div>
+      <a class="btn btn-primary btn-lg"
+         href="https://github.com/zona-jp/key-auto-typer/releases/latest/download/KeyAutoTyper.exe">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M12 3v12"></path><path d="m7 12 5 5 5-5"></path><path d="M4 21h16"></path>
+        </svg>
+        KeyAutoTyper.exe をダウンロード
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <p>&copy; 2026 zona-jp — キー自動入力ツール</p>
+    <ul class="footer-links">
+      <li><a href="https://github.com/zona-jp/key-auto-typer">GitHub リポジトリ</a></li>
+      <li><a href="https://github.com/zona-jp/key-auto-typer/releases">リリース一覧</a></li>
+      <li><a href="https://github.com/zona-jp/key-auto-typer#readme">ドキュメント</a></li>
+      <li><a href="https://github.com/zona-jp/key-auto-typer/blob/main/LICENSE">MIT ライセンス</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+// スクロールで控えめにフェードイン（prefers-reduced-motion 時は CSS 側で無効化）
+(function () {
+  var targets = document.querySelectorAll('.case-card, .feature-card, .step, .stat');
+  if (!('IntersectionObserver' in window)) { return; }
+
+  targets.forEach(function (el) { el.classList.add('reveal-pending'); });
+
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('reveal-in');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { rootMargin: '0px 0px -40px 0px', threshold: 0.05 });
+
+  targets.forEach(function (el) { observer.observe(el); });
+})();
+</script>
+
+</body>
+</html>

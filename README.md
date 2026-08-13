@@ -7,9 +7,11 @@
 - 設定ファイルもレジストリも使いません（何も書き込みません）
 - 実行ファイルサイズ 約 45 KB
 
-| メイン画面 | 実行中画面 | ウィンドウ選択画面 |
-| --- | --- | --- |
-| ![メイン画面](docs/screen-main.png) | ![実行中画面](docs/screen-running.png) | ![ウィンドウ選択画面](docs/screen-picker.png) |
+| メイン画面 | 実行中画面 |
+| --- | --- |
+| ![メイン画面](docs/screen-main.png) | ![実行中画面](docs/screen-running.png) |
+
+紹介ページ: **https://zona-jp.github.io/key-auto-typer/**
 
 ---
 

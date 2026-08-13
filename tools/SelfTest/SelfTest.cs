@@ -34,7 +34,8 @@ namespace KeyAutoTyper.SelfTest
 
             if (args.Length >= 2 && args[0] == "receiver")
             {
-                RunReceiver(args[1]);
+                // 第 3 引数でウィンドウタイトルを差し替えられる（画面資料の作成用）
+                RunReceiver(args[1], args.Length >= 3 ? args[2] : ReceiverTitle);
                 return 0;
             }
 
@@ -62,12 +63,12 @@ namespace KeyAutoTyper.SelfTest
         // ==================================================================
         // 受信モード: キーを受け取り、入力が途切れたら内容をファイルへ書いて終了
         // ==================================================================
-        private static void RunReceiver(string outputPath)
+        private static void RunReceiver(string outputPath, string windowTitle)
         {
             var textBox = new TextBox { Multiline = true, Dock = DockStyle.Fill };
             var form = new Form
             {
-                Text = ReceiverTitle,
+                Text = windowTitle,
                 StartPosition = FormStartPosition.Manual,
                 Location = new Point(40, 620),
                 ClientSize = new Size(360, 140),
